@@ -11,6 +11,7 @@ import {
   FileCode2,
   FileJson,
   FileKey2,
+  Info,
   Layers,
   ListChecks,
   Minus,
@@ -447,6 +448,36 @@ function App() {
           </div>
         </div>
       </header>
+
+      <section className="intro-band" aria-label="What this tool does">
+        <div className="intro-copy">
+          <Info size={16} aria-hidden="true" />
+          <p>
+            <strong>New here?</strong> A fresh Microsoft 365 test tenant is empty, which makes it hard
+            to demo features or test policies. Tenant Forge invents realistic people, reporting lines,
+            groups and teams — named after Star Wars characters so they are easy to recognise — and
+            gives you a PowerShell script that creates them in a test tenant you already own. Nothing
+            is sent anywhere: you download the script, review it, and run it yourself.
+          </p>
+        </div>
+        <ol className="intro-flow">
+          <li>
+            <span>1</span>Set the numbers
+          </li>
+          <li>
+            <span>2</span>Generate a plan
+          </li>
+          <li>
+            <span>3</span>Download the script
+          </li>
+          <li>
+            <span>4</span>
+            <button type="button" onClick={() => switchTab('guide')}>
+              Run it in PowerShell
+            </button>
+          </li>
+        </ol>
+      </section>
 
       <div className="console-grid">
         <aside className="control-column">

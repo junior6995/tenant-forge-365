@@ -227,6 +227,97 @@ code {
   white-space: nowrap;
 }
 
+/* ---------- Intro band ---------- */
+
+.intro-band {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 28px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(94, 200, 255, 0.05), transparent);
+  padding: 14px 22px;
+}
+
+.intro-copy {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 980px;
+}
+
+.intro-copy svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--holo);
+}
+
+.intro-copy p {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.65;
+}
+
+.intro-copy strong {
+  color: var(--holo);
+  font-weight: 600;
+}
+
+.intro-flow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.intro-flow li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid var(--line);
+  background: rgba(9, 16, 27, 0.7);
+  padding: 6px 10px;
+  color: var(--muted);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.intro-flow li + li::before {
+  margin-right: 2px;
+  color: var(--faint);
+  content: "→";
+}
+
+.intro-flow li > span {
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--holo);
+  font-family: var(--mono);
+  font-size: 0.6rem;
+}
+
+.intro-flow button {
+  border: 0;
+  background: none;
+  color: var(--holo);
+  padding: 0;
+  font-size: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.intro-flow button:hover {
+  color: var(--text);
+}
+
 /* ---------- Layout ---------- */
 
 .console-grid {
@@ -1322,6 +1413,16 @@ tbody td strong {
   .metric-strip {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .intro-band {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .intro-flow {
+    flex-wrap: wrap;
+  }
 }
 
 @media (max-width: 1080px) {
@@ -1353,6 +1454,14 @@ tbody td strong {
 
   .console-grid {
     padding: 12px 14px;
+  }
+
+  .intro-band {
+    padding: 12px 14px;
+  }
+
+  .intro-flow li + li::before {
+    content: none;
   }
 
   .metric-strip {
