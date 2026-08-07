@@ -9,6 +9,7 @@ export interface GeneratorConfig {
   userCount: number
   groupCount: number
   m365Percentage: number
+  spanOfControl: number
   teamCount: number
   adminUnitCount: number
   includeSites: boolean
@@ -25,6 +26,7 @@ export interface TenantUser {
   accountEnabled: boolean
   jobTitle: string
   department: string
+  division: string
   companyName: string
   officeLocation: string
   city: string
@@ -38,6 +40,7 @@ export interface TenantUser {
   employeeType: string
   businessPhones: string[]
   mobilePhone: string
+  managementLevel: number
   managerLocalId?: string
 }
 
@@ -64,6 +67,20 @@ export interface TenantResource {
   memberLocalIds: string[]
 }
 
+export interface HierarchyTier {
+  level: number
+  title: string
+  count: number
+}
+
+export interface TenantHierarchy {
+  rootLocalId: string
+  depth: number
+  spanOfControl: number
+  managerCount: number
+  tiers: HierarchyTier[]
+}
+
 export interface TenantPlan {
   id: string
   generatedAt: string
@@ -72,6 +89,7 @@ export interface TenantPlan {
   users: TenantUser[]
   groups: TenantGroup[]
   resources: TenantResource[]
+  hierarchy: TenantHierarchy
   summary: {
     users: number
     groups: number
@@ -80,5 +98,6 @@ export interface TenantPlan {
     teams: number
     sites: number
     administrativeUnits: number
+    commandTiers: number
   }
 }

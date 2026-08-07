@@ -1,22 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark" />
     <meta
       name="description"
-      content="Generate themed Microsoft 365 users, groups, Teams, sites, and administrative units for test tenants."
+      content="Generate themed Microsoft 365 users, groups, management hierarchies, Teams, sites, and administrative units for test tenants."
     />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <title>Tenant Forge 365</title>
-    <script>
-      (() => {
-        const param = new URLSearchParams(window.location.search).get("scoutTheme");
-        const theme =
-          param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-        document.documentElement.setAttribute("data-theme", theme);
-      })();
-    </script>
   </head>
   <body>
     <div id="root"></div>
