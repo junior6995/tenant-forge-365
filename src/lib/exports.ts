@@ -30,6 +30,11 @@ function safeFileStem(plan: TenantPlan) {
   return `tenant-forge-${plan.config.seed.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
 }
 
+/** File name the population script is downloaded as, shown in the run guide. */
+export function scriptFileName(plan: TenantPlan) {
+  return `${safeFileStem(plan)}-deploy.ps1`
+}
+
 /**
  * JSON.stringify drops undefined values, which makes optional fields disappear from the
  * payload. PowerShell runs the generated script under `Set-StrictMode -Version Latest`,
@@ -308,5 +313,5 @@ Write-Host 'Review the generated objects in Microsoft Entra and delete this cred
 }
 
 export function downloadPowerShellScript(plan: TenantPlan) {
-  downloadFile(createPowerShellScript(plan), `${safeFileStem(plan)}-deploy.ps1`, 'text/plain')
+  downloadFile(createPowerShellScript(plan), scriptFileName(plan), 'text/plain')
 }

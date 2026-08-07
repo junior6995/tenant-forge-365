@@ -6,11 +6,13 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Copy,
   Download,
   FileCode2,
   FileJson,
   FileKey2,
   Layers,
+  ListChecks,
   Minus,
   Network,
   Plus,
@@ -18,14 +20,20 @@ import {
   Search,
   Shield,
   ShieldCheck,
+  TriangleAlert,
   Users,
   X,
 } from 'lucide-react'
-import { downloadCredentialsCsv, downloadPlanJson, downloadPowerShellScript } from './lib/exports'
+import {
+  downloadCredentialsCsv,
+  downloadPlanJson,
+  downloadPowerShellScript,
+  scriptFileName,
+} from './lib/exports'
 import { generateTenantPlan, isValidTenantDomain, NAMED_CHARACTER_COUNT } from './lib/generator'
 import type { GeneratorConfig, TenantGroup, TenantPlan, TenantResource, TenantUser } from './types'
 
-type OutputTab = 'roster' | 'groups' | 'resources' | 'command'
+type OutputTab = 'roster' | 'groups' | 'resources' | 'command' | 'guide'
 
 type DetailSelection =
   | { type: 'Identity'; data: TenantUser }
@@ -91,6 +99,190 @@ function initials(value: string) {
     .join('')
     .slice(0, 2)
     .toUpperCase()
+}
+
+function CommandBlock({ command }: { command: string }) {
+  const [copied, setCopied] = useState(false)
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(command)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 1600)
+    } catch {
+      setCopied(false)
+    }
+  }
+
+  return (
+    <div className="command-block">
+      <code>{command}</code>
+      <button type="button" onClick={copy} aria-label={`Copy command: ${command}`}>
+        {copied ? <Check size={13} /> : <Copy size={13} />}
+        {copied ? 'Copied' : 'Copy'}
+      </button>
+    </div>
+  )
+}
+
+const TROUBLESHOOTING = [
+  {
+    error: 'running scripts is disabled on this system',
+    fix: 'Execution policy blocks local scripts. Run the Set-ExecutionPolicy command in step 2; it only affects the current session.',
+  },
+  {
+    error: 'Deprecated modules are loaded in this session',
+    fix: 'AzureAD, MSOnline or AzureRM are imported. Close the window and start a fresh PowerShell session.',
+  },
+  {
+    error: 'The script cannot be run because the following modules are missing',
+    fix: 'Install the Graph SDK from step 1. If it is already installed, run Update-Module Microsoft.Graph.Authentication to reach v2.',
+  },
+  {
+    error: 'Insufficient privileges to complete the operation',
+    fix: 'Sign in with User Administrator plus Groups Administrator, or Global Administrator. The first run also needs admin consent for the requested scopes.',
+  },
+  {
+    error: 'Property userPrincipalName is invalid',
+    fix: 'The domain in your plan is not a verified domain in that tenant. Check Entra admin center → Custom domain names and regenerate with the correct domain.',
+  },
+  {
+    error: 'Request_ResourceNotFound during manager assignment',
+    fix: 'Directory replication lag right after user creation. Wait a minute and run the script again against a clean tenant.',
+  },
+  {
+    error: 'Team provisioning fails or times out',
+    fix: 'Group-to-team conversion needs the group to replicate and the tenant to have Teams licensing. The script already retries six times; use -SkipTeams to omit teams entirely.',
+  },
+]
+
+function RunGuide({ plan }: { plan: TenantPlan }) {
+  const fileName = scriptFileName(plan)
+
+  return (
+    <div className="run-guide">
+      <p className="guide-intro">
+        Seven steps from download to a populated tenant. Steps 1 and 2 are one-time setup on a new
+        machine; the rest apply to every run.
+      </p>
+
+      <ol className="guide-steps">
+        <li>
+          <span className="step-index">1</span>
+          <div>
+            <strong>Install the Microsoft Graph PowerShell SDK</strong>
+            <p>Only the authentication module is needed. Skip if you already have v2 or later.</p>
+            <CommandBlock command="Install-Module Microsoft.Graph.Authentication -Scope CurrentUser" />
+          </div>
+        </li>
+
+        <li>
+          <span className="step-index">2</span>
+          <div>
+            <strong>Open a clean PowerShell session and allow local scripts</strong>
+            <p>
+              PowerShell 7 is recommended. Do not import AzureAD, MSOnline or AzureRM — the script
+              stops if it finds them. The policy change below lasts only for this window.
+            </p>
+            <CommandBlock command="Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned" />
+          </div>
+        </li>
+
+        <li>
+          <span className="step-index">3</span>
+          <div>
+            <strong>Unblock the downloaded file</strong>
+            <p>
+              Windows marks files from a browser as blocked, which makes PowerShell refuse to run
+              them. This is the most common failure.
+            </p>
+            <CommandBlock command={`Unblock-File .\\${fileName}`} />
+          </div>
+        </li>
+
+        <li>
+          <span className="step-index">4</span>
+          <div>
+            <strong>Read the script before running it</strong>
+            <p>
+              It creates {plan.summary.users} users, {plan.summary.groups} groups and{' '}
+              {plan.resources.length} resources, and it contains one-time passwords in plain text.
+            </p>
+            <CommandBlock command={`code .\\${fileName}`} />
+          </div>
+        </li>
+
+        <li>
+          <span className="step-index">5</span>
+          <div>
+            <strong>Dry run with -WhatIf</strong>
+            <p>
+              Prints every Graph call without sending any. No sign-in happens in this mode, so nothing
+              can reach your tenant.
+            </p>
+            <CommandBlock command={`.\\${fileName} -WhatIf`} />
+          </div>
+        </li>
+
+        <li>
+          <span className="step-index">6</span>
+          <div>
+            <strong>Run it for real</strong>
+            <p>
+              A browser sign-in opens. Use an account with <em>User Administrator</em> and{' '}
+              <em>Groups Administrator</em>, or Global Administrator on a disposable test tenant. Add{' '}
+              <code>-SkipTeams</code> if the tenant has no Teams licensing.
+            </p>
+            <CommandBlock command={`.\\${fileName}`} />
+          </div>
+        </li>
+
+        <li>
+          <span className="step-index">7</span>
+          <div>
+            <strong>Verify, then delete the script</strong>
+            <p>
+              Check the objects in Entra admin center, then remove the script and the credentials CSV
+              — both hold temporary passwords.
+            </p>
+            <CommandBlock command={`Remove-Item .\\${fileName}`} />
+          </div>
+        </li>
+      </ol>
+
+      <div className="guide-warning">
+        <TriangleAlert size={16} aria-hidden="true" />
+        <p>
+          <strong>There is no resume or rollback.</strong> The script always creates new objects, so
+          running it twice with the same seed produces duplicate display names and fails on user
+          principal names that already exist. If a run stops halfway, delete what it created — or
+          change the seed — before trying again.
+        </p>
+      </div>
+
+      <h3 className="guide-subhead">If something goes wrong</h3>
+      <div className="guide-table-wrap">
+        <table className="guide-table">
+          <thead>
+            <tr>
+              <th>Message</th>
+              <th>What to do</th>
+            </tr>
+          </thead>
+          <tbody>
+            {TROUBLESHOOTING.map((item) => (
+              <tr key={item.error}>
+                <td>
+                  <code>{item.error}</code>
+                </td>
+                <td>{item.fix}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  )
 }
 
 function App() {
@@ -166,6 +358,7 @@ function App() {
   const currentPage = Math.min(page, pageCount)
   const pageRows = filteredRows.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
   const estimatedM365 = Math.round((config.groupCount * config.m365Percentage) / 100)
+  const isDataTab = tab === 'roster' || tab === 'groups' || tab === 'resources'
 
   function updateConfig<K extends keyof GeneratorConfig>(key: K, value: GeneratorConfig[K]) {
     setConfig((current) => ({ ...current, [key]: value }))
@@ -401,6 +594,10 @@ function App() {
               <FileCode2 size={15} aria-hidden="true" />
               Population script (.ps1)
             </button>
+            <button className="button link-button" type="button" onClick={() => switchTab('guide')}>
+              <ListChecks size={15} aria-hidden="true" />
+              How to run it
+            </button>
             <button className="button ghost" type="button" onClick={() => downloadPlanJson(plan)}>
               <FileJson size={15} aria-hidden="true" />
               Plan JSON (redacted)
@@ -492,6 +689,7 @@ function App() {
                     ['groups', 'Groups', plan.groups.length],
                     ['resources', 'Resources', plan.resources.length],
                     ['command', 'Command chain', plan.hierarchy.depth],
+                    ['guide', 'Run guide', null],
                   ] as const
                 ).map(([id, label, count]) => (
                   <button
@@ -503,12 +701,12 @@ function App() {
                     onClick={() => switchTab(id)}
                   >
                     {label}
-                    <em>{count}</em>
+                    {count !== null && <em>{count}</em>}
                   </button>
                 ))}
               </div>
 
-              {tab === 'command' ? (
+              {tab === 'command' && (
                 <div className="tree-controls">
                   <button type="button" onClick={expandAll}>
                     <Plus size={13} aria-hidden="true" />
@@ -519,7 +717,9 @@ function App() {
                     Collapse
                   </button>
                 </div>
-              ) : (
+              )}
+
+              {isDataTab && (
                 <label className="search">
                   <Search size={15} aria-hidden="true" />
                   <input
@@ -707,7 +907,9 @@ function App() {
                 </div>
               )}
 
-              {tab !== 'command' && pageRows.length === 0 && (
+              {tab === 'guide' && <RunGuide plan={plan} />}
+
+              {isDataTab && pageRows.length === 0 && (
                 <div className="empty">
                   <Search size={22} aria-hidden="true" />
                   <p>No objects match that filter.</p>
@@ -715,7 +917,7 @@ function App() {
               )}
             </div>
 
-            {tab !== 'command' && (
+            {isDataTab && (
               <div className="output-footer">
                 <span>
                   {filteredRows.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}–

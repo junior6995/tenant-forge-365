@@ -88,15 +88,41 @@ The Vite build uses relative asset paths, so project sites and custom domains bo
 
 ## Populating a tenant
 
-The site only generates files. Population is performed by an administrator from a local PowerShell session against a tenant that already exists:
+The site only generates files. Population is performed by an administrator from a local PowerShell session against a tenant that already exists. The **Run guide** tab in the app has the same steps with copy buttons and a troubleshooting table.
 
-1. Generate and review the plan in the site.
-2. Download the **Population script (.ps1)**.
-3. Inspect the file, then run `.\tenant-forge-*-deploy.ps1 -WhatIf`.
-4. Remove `-WhatIf` once the dry-run output is approved.
-5. Complete the interactive Microsoft Graph sign-in in your own PowerShell session.
+```powershell
+# 1. One-time: install the Graph SDK
+Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
 
-The script requests these delegated scopes at run time: `User.ReadWrite.All`, `Group.ReadWrite.All`, `Directory.ReadWrite.All`, `AdministrativeUnit.ReadWrite.All`, and `Team.Create`.
+# 2. In a clean session (no AzureAD/MSOnline loaded), allow local scripts
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
+
+# 3. Unblock the downloaded file - the most common failure
+Unblock-File .\tenant-forge-<seed>-deploy.ps1
+
+# 4. Read it, then dry-run: prints every Graph call, signs in to nothing
+.\tenant-forge-<seed>-deploy.ps1 -WhatIf
+
+# 5. Run for real, then delete the script
+.\tenant-forge-<seed>-deploy.ps1
+Remove-Item .\tenant-forge-<seed>-deploy.ps1
+```
+
+Sign in with **User Administrator** plus **Groups Administrator**, or Global Administrator on a disposable test tenant. The first run also needs admin consent for the requested scopes: `User.ReadWrite.All`, `Group.ReadWrite.All`, `Directory.ReadWrite.All`, `AdministrativeUnit.ReadWrite.All`, and `Team.Create`. Add `-SkipTeams` if the tenant has no Teams licensing.
+
+### Common failures
+
+| Message | What to do |
+| --- | --- |
+| `running scripts is disabled on this system` | Run the `Set-ExecutionPolicy` command above; it only affects the current session |
+| `Deprecated modules are loaded in this session` | AzureAD, MSOnline or AzureRM are imported — start a fresh session |
+| `The script cannot be run because the following modules are missing` | Install the SDK, or `Update-Module Microsoft.Graph.Authentication` to reach v2 |
+| `Insufficient privileges to complete the operation` | The account lacks the roles above, or admin consent was not granted |
+| `Property userPrincipalName is invalid` | The plan's domain is not a verified domain in that tenant |
+| `Request_ResourceNotFound` during manager assignment | Directory replication lag; retry against a clean tenant |
+| Team provisioning fails | Group replication delay or missing Teams licensing; the script retries six times, or use `-SkipTeams` |
+
+**There is no resume or rollback.** The script always creates new objects, so a second run with the same seed produces duplicate display names and fails on user principal names that already exist. If a run stops halfway, delete what it created or change the seed before retrying.
 
 ## Safety
 

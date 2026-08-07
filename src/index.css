@@ -359,6 +359,207 @@ code {
   line-height: 1.5;
 }
 
+.button.link-button {
+  min-height: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  clip-path: none;
+  font-size: 0.63rem;
+}
+
+.button.link-button:hover {
+  background: transparent;
+  box-shadow: none;
+  color: var(--holo);
+  text-decoration: underline;
+}
+
+/* ---------- Run guide ---------- */
+
+.run-guide {
+  min-width: 0;
+  padding: 18px 20px 24px;
+}
+
+.guide-intro {
+  max-width: 760px;
+  margin-bottom: 20px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.6;
+}
+
+.guide-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.guide-steps li {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  gap: 12px;
+  border-left: 1px solid var(--line);
+  padding: 0 0 18px 0;
+}
+
+.guide-steps li > div {
+  min-width: 0;
+}
+
+.guide-steps li:last-child {
+  border-left-color: transparent;
+  padding-bottom: 0;
+}
+
+.step-index {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: #071320;
+  color: var(--holo);
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.guide-steps strong {
+  display: block;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.guide-steps p {
+  max-width: 720px;
+  margin: 5px 0 9px;
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
+.guide-steps em {
+  color: var(--holo-dim);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.command-block {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--holo);
+  background: rgba(3, 7, 13, 0.9);
+}
+
+.command-block code {
+  min-width: 0;
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--holo);
+  padding: 10px 12px;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.command-block button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  align-self: stretch;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  padding: 0 12px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.command-block button:hover {
+  background: rgba(94, 200, 255, 0.1);
+  color: var(--holo);
+}
+
+.guide-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  max-width: 800px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(255, 182, 72, 0.35);
+  background: rgba(255, 182, 72, 0.07);
+  padding: 13px;
+}
+
+.guide-warning svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--amber);
+}
+
+.guide-warning p {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
+.guide-warning strong {
+  color: var(--amber);
+}
+
+.guide-subhead {
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.guide-table-wrap {
+  max-width: 940px;
+  overflow-x: auto;
+}
+
+.guide-table {
+  min-width: 520px;
+}
+
+.guide-table td {
+  vertical-align: top;
+}
+
+.guide-table td:first-child {
+  width: 38%;
+}
+
+.guide-table code {
+  white-space: normal;
+}
+
+.guide-table tbody tr:hover {
+  border-left-color: transparent;
+  background: transparent;
+}
+
 .panel-note {
   color: var(--muted);
   font-size: 0.7rem;
@@ -1178,6 +1379,27 @@ tbody td strong {
   .tree-division,
   .tree-count {
     display: none;
+  }
+
+  .run-guide {
+    padding: 14px;
+  }
+
+  .guide-table td:first-child {
+    width: auto;
+  }
+
+  .command-block {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .command-block button {
+    justify-content: center;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    padding: 8px;
   }
 
   .drawer-list > div {
