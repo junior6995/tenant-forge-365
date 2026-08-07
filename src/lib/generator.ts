@@ -1,4 +1,4 @@
-import { starWarsTheme } from '../data/starWarsTheme'
+import { starWarsTheme, type StarWarsPlanet } from '../data/starWarsTheme'
 import type {
   GeneratorConfig,
   HierarchyTier,
@@ -10,14 +10,10 @@ import type {
 
 const DEFAULT_DOMAIN = 'galactic-lab.onmicrosoft.com'
 
-const COMMAND_RANKS = [
-  'Supreme Commander',
-  'Grand Admiral',
-  'Fleet Commander',
-  'Squadron Leader',
-  'Section Chief',
-  'Watch Officer',
-]
+/** Canonical trooper designation prefixes used once the named roster is exhausted. */
+const TROOPER_PREFIXES = ['CT', 'CC', 'TK', 'FN', 'TZ', 'JB']
+
+export const NAMED_CHARACTER_COUNT = starWarsTheme.characters.length
 
 function hashSeed(value: string) {
   let hash = 2166136261
@@ -73,8 +69,9 @@ function slugify(value: string) {
 }
 
 function uniqueMailNickname(base: string, index: number) {
+  const stem = base || 'identity'
   const suffix = index < 10 ? `0${index}` : `${index}`
-  return `${base}.${suffix}`.slice(0, 64)
+  return `${stem}.${suffix}`.slice(0, 64)
 }
 
 function createPassword() {
@@ -94,37 +91,81 @@ function phoneNumber(index: number, variant: number) {
 }
 
 function rankTitle(level: number) {
-  return COMMAND_RANKS[Math.min(level, COMMAND_RANKS.length - 1)]
+  const ranks = starWarsTheme.commandRanks
+  return ranks[Math.min(level, ranks.length - 1)]
 }
 
+/**
+ * Splits a canonical character name into Entra given/surname fields. Mononymous
+ * characters such as Yoda or Grogu keep a display name only.
+ */
+function splitName(displayName: string) {
+  const parts = displayName.trim().split(/\s+/)
+  if (parts.length < 2) return { givenName: null, surname: null }
+  return { givenName: parts[0], surname: parts.slice(1).join(' ') }
+}
+
+function planetByName(name: string | undefined) {
+  if (!name) return undefined
+  return starWarsTheme.planets.find((planet) => planet.name === name)
+}
+
+function applyLocation(user: TenantUser, planet: StarWarsPlanet, isLeader: boolean, index: number) {
+  user.officeLocation = isLeader ? `${planet.city} Command Center` : `${planet.city} Operations`
+  user.city = planet.city
+  user.state = planet.sector
+  user.postalCode = planet.postal
+  user.streetAddress = `${10 + ((index * 37) % 900)} ${planet.street}`
+}
+
+/**
+ * Builds the identity roster. Real characters are used first, in a seed-shuffled order,
+ * then canonical trooper designations (CT-1234, TK-8102) cover any remaining headcount.
+ */
 function createUsers(config: GeneratorConfig, random: () => number) {
+  const roster = [...starWarsTheme.characters]
+  for (let index = roster.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1))
+    ;[roster[index], roster[swap]] = [roster[swap], roster[index]]
+  }
+
   const users: TenantUser[] = []
-  const usedNames = new Set<string>()
-  const companyName = pick(starWarsTheme.companies, random)
+  const companyName = pick(starWarsTheme.organizations, random)
+  const usedDesignations = new Set<string>()
+  const domain = normalizeDomain(config.domain)
 
   for (let index = 0; index < config.userCount; index += 1) {
-    let givenName = pick(starWarsTheme.givenNames, random)
-    let surname = pick(starWarsTheme.surnames, random)
-    let nameKey = `${givenName}-${surname}`.toLowerCase()
-    let attempts = 0
+    const sequence = index + 1
+    const character = roster[index]
+    let displayName: string
+    let homeworld: string | undefined
+    let isTrooperDesignation = false
 
-    while (usedNames.has(nameKey) && attempts < 50) {
-      givenName = pick(starWarsTheme.givenNames, random)
-      surname = pick(starWarsTheme.surnames, random)
-      nameKey = `${givenName}-${surname}`.toLowerCase()
-      attempts += 1
+    if (character) {
+      displayName = character.name
+      homeworld = character.homeworld
+    } else {
+      let designation = ''
+      do {
+        const prefix = pick(TROOPER_PREFIXES, random)
+        designation = `${prefix}-${1000 + Math.floor(random() * 9000)}`
+      } while (usedDesignations.has(designation))
+      usedDesignations.add(designation)
+      displayName = designation
+      isTrooperDesignation = true
     }
 
-    usedNames.add(nameKey)
-    const sequence = index + 1
-    const mailNickname = uniqueMailNickname(slugify(`${givenName}.${surname}`), sequence)
+    const { givenName, surname } = isTrooperDesignation
+      ? { givenName: null, surname: null }
+      : splitName(displayName)
+    const mailNickname = uniqueMailNickname(slugify(displayName), sequence)
 
     users.push({
       localId: `usr-${String(sequence).padStart(4, '0')}`,
-      displayName: `${givenName} ${surname}`,
+      displayName,
       givenName,
       surname,
-      userPrincipalName: `${mailNickname}@${normalizeDomain(config.domain)}`,
+      userPrincipalName: `${mailNickname}@${domain}`,
       mailNickname,
       password: createPassword(),
       accountEnabled: true,
@@ -141,11 +182,14 @@ function createUsers(config: GeneratorConfig, random: () => number) {
       streetAddress: '',
       preferredLanguage: 'en-US',
       employeeId: `SW-${String(sequence).padStart(5, '0')}`,
-      employeeType: 'Crew',
+      employeeType: isTrooperDesignation ? 'Trooper' : 'Crew',
       businessPhones: [phoneNumber(index, 1)],
       mobilePhone: phoneNumber(index, 2),
       managementLevel: 0,
-    })
+      isTrooperDesignation,
+      // Homeworld is resolved into an address once divisions are assigned.
+      ...(homeworld ? { homeworld } : {}),
+    } as TenantUser & { homeworld?: string })
   }
 
   return users
@@ -182,35 +226,32 @@ function assignCommandStructure(users: TenantUser[], spanOfControl: number) {
   return directReports
 }
 
-function applyOrganizationProfile(
-  users: TenantUser[],
-  directReports: Map<string, string[]>,
-  random: () => number,
-) {
+function applyOrganizationProfile(users: TenantUser[], directReports: Map<string, string[]>) {
   const byId = new Map(users.map((user) => [user.localId, user]))
-  const rootPlanet = starWarsTheme.planets[2]
+  const withHomeworld = users as (TenantUser & { homeworld?: string })[]
+  const coruscant = planetByName('Coruscant') ?? starWarsTheme.planets[0]
 
-  users[0].division = 'Supreme Command'
-  users[0].department = 'Supreme Command'
-  users[0].jobTitle = rankTitle(0)
-  users[0].employeeType = 'Command'
-  users[0].officeLocation = `${rootPlanet.name} Command Spire`
-  users[0].city = rootPlanet.city
-  users[0].state = rootPlanet.state
-  users[0].postalCode = rootPlanet.postal
-  users[0].streetAddress = `1 ${rootPlanet.street}`
+  const root = users[0]
+  root.division = 'High Command'
+  root.department = 'High Command'
+  root.jobTitle = rankTitle(0)
+  root.employeeType = 'Command'
+  applyLocation(root, planetByName(withHomeworld[0].homeworld) ?? coruscant, true, 0)
 
-  const divisionPlanets = new Map<string, (typeof starWarsTheme.planets)[number]>()
-  divisionPlanets.set('Supreme Command', rootPlanet)
+  const divisionPlanets = new Map<string, StarWarsPlanet>()
+  divisionPlanets.set('High Command', coruscant)
 
-  const topLeaders = directReports.get(users[0].localId) ?? []
+  const topLeaders = directReports.get(root.localId) ?? []
   topLeaders.forEach((leaderId, leaderIndex) => {
     const leader = byId.get(leaderId)
     if (!leader) return
-    const division = starWarsTheme.departments[leaderIndex % starWarsTheme.departments.length]
-    const planet = starWarsTheme.planets[leaderIndex % starWarsTheme.planets.length]
+    const division = starWarsTheme.organizations[leaderIndex % starWarsTheme.organizations.length]
     leader.division = division
-    divisionPlanets.set(division, planet)
+    const leaderHomeworld = planetByName((leader as TenantUser & { homeworld?: string }).homeworld)
+    divisionPlanets.set(
+      division,
+      leaderHomeworld ?? starWarsTheme.planets[leaderIndex % starWarsTheme.planets.length],
+    )
   })
 
   users.forEach((user, index) => {
@@ -218,23 +259,33 @@ function applyOrganizationProfile(
 
     const manager = user.managerLocalId ? byId.get(user.managerLocalId) : undefined
     if (!user.division) {
-      user.division = manager?.division || starWarsTheme.departments[index % starWarsTheme.departments.length]
+      user.division =
+        manager?.division ?? starWarsTheme.organizations[index % starWarsTheme.organizations.length]
     }
 
-    const planet = divisionPlanets.get(user.division) ?? starWarsTheme.planets[index % starWarsTheme.planets.length]
     const reports = directReports.get(user.localId) ?? []
     const leadsPeople = reports.length > 0
+    // Prefer the character's canonical homeworld, then the division's home planet.
+    const planet =
+      planetByName(withHomeworld[index].homeworld) ??
+      divisionPlanets.get(user.division) ??
+      starWarsTheme.planets[index % starWarsTheme.planets.length]
 
     user.department = user.division
     user.jobTitle = leadsPeople ? rankTitle(user.managementLevel) : user.jobTitle
-    user.employeeType = leadsPeople ? 'Command' : index % 11 === 0 ? 'Contractor' : 'Crew'
-    user.officeLocation = leadsPeople
-      ? `${planet.name} Division HQ`
-      : `${planet.name} Operations Center`
-    user.city = planet.city
-    user.state = planet.state
-    user.postalCode = planet.postal
-    user.streetAddress = `${10 + Math.floor(random() * 900)} ${planet.street}`
+    user.employeeType = leadsPeople
+      ? 'Command'
+      : user.isTrooperDesignation
+        ? 'Trooper'
+        : index % 11 === 0
+          ? 'Contractor'
+          : 'Crew'
+    applyLocation(user, planet, leadsPeople, index)
+  })
+
+  // The transient homeworld hint is not part of the exported plan schema.
+  withHomeworld.forEach((user) => {
+    delete user.homeworld
   })
 }
 
@@ -254,13 +305,7 @@ function summarizeHierarchy(
 
   const managerCount = users.filter((user) => (directReports.get(user.localId) ?? []).length > 0).length
 
-  return {
-    rootLocalId: users[0].localId,
-    depth: tiers.length,
-    spanOfControl,
-    managerCount,
-    tiers,
-  }
+  return { rootLocalId: users[0].localId, depth: tiers.length, spanOfControl, managerCount, tiers }
 }
 
 function sampleMemberIds(users: TenantUser[], count: number, random: () => number) {
@@ -286,19 +331,21 @@ function createGroups(
   const leaders = users.filter((user) => (directReports.get(user.localId) ?? []).length > 0)
   const owners = leaders.length > 0 ? leaders : users
 
+  const nextName = (index: number) => {
+    // Alternate between organisation units and squadron callsigns, both canonical.
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      const candidate =
+        (index + attempt) % 3 === 0
+          ? `${pick(starWarsTheme.squadrons, random)} Squadron ${pick(starWarsTheme.disciplines, random)}`
+          : `${pick(starWarsTheme.organizations, random)} ${pick(starWarsTheme.disciplines, random)}`
+      if (!usedDisplayNames.has(candidate)) return candidate
+    }
+    return `${pick(starWarsTheme.organizations, random)} Detachment ${String(index + 1).padStart(3, '0')}`
+  }
+
   for (let index = 0; index < config.groupCount; index += 1) {
     const isM365 = index < m365Count
-    let displayName = `${pick(starWarsTheme.factions, random)} ${pick(starWarsTheme.disciplines, random)}`
-    let attempts = 0
-
-    while (usedDisplayNames.has(displayName) && attempts < 30) {
-      displayName = `${pick(starWarsTheme.factions, random)} ${pick(starWarsTheme.disciplines, random)}`
-      attempts += 1
-    }
-
-    if (usedDisplayNames.has(displayName)) {
-      displayName = `${displayName} ${String(index + 1).padStart(2, '0')}`
-    }
+    const displayName = nextName(index)
     usedDisplayNames.add(displayName)
 
     const sequence = index + 1
@@ -397,10 +444,11 @@ export function generateTenantPlan(input: GeneratorConfig): TenantPlan {
   const random = createRandom(`${config.seed}:${config.domain}:${config.userCount}:${config.groupCount}`)
   const users = createUsers(config, random)
   const directReports = assignCommandStructure(users, config.spanOfControl)
-  applyOrganizationProfile(users, directReports, random)
+  applyOrganizationProfile(users, directReports)
   const hierarchy = summarizeHierarchy(users, directReports, config.spanOfControl)
   const groups = createGroups(config, users, directReports, random)
   const resources = createResources(config, users, groups, random)
+  const trooperDesignations = users.filter((user) => user.isTrooperDesignation).length
 
   return {
     id: `plan-${hashSeed(`${config.seed}:${Date.now()}`).toString(16)}`,
@@ -420,6 +468,8 @@ export function generateTenantPlan(input: GeneratorConfig): TenantPlan {
       sites: resources.filter((resource) => resource.kind === 'SharePoint site').length,
       administrativeUnits: resources.filter((resource) => resource.kind === 'Administrative unit').length,
       commandTiers: hierarchy.depth,
+      namedCharacters: users.length - trooperDesignations,
+      trooperDesignations,
     },
   }
 }

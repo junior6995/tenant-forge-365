@@ -18,8 +18,9 @@ export interface GeneratorConfig {
 export interface TenantUser {
   localId: string
   displayName: string
-  givenName: string
-  surname: string
+  /** Null for mononymous characters such as Yoda, and for trooper designations. */
+  givenName: string | null
+  surname: string | null
   userPrincipalName: string
   mailNickname: string
   password: string
@@ -42,6 +43,8 @@ export interface TenantUser {
   mobilePhone: string
   managementLevel: number
   managerLocalId?: string
+  /** True when the identity is a generated trooper designation rather than a named character. */
+  isTrooperDesignation: boolean
 }
 
 export interface TenantGroup {
@@ -99,5 +102,7 @@ export interface TenantPlan {
     sites: number
     administrativeUnits: number
     commandTiers: number
+    namedCharacters: number
+    trooperDesignations: number
   }
 }

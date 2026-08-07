@@ -350,6 +350,15 @@ code {
   margin: 0 14px;
 }
 
+.roster-hint {
+  margin: -4px 14px 12px;
+  border-left: 2px solid var(--line-strong);
+  padding-left: 9px;
+  color: var(--faint);
+  font-size: 0.66rem;
+  line-height: 1.5;
+}
+
 .panel-note {
   color: var(--muted);
   font-size: 0.7rem;

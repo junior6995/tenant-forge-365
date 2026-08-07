@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { downloadCredentialsCsv, downloadPlanJson, downloadPowerShellScript } from './lib/exports'
-import { generateTenantPlan, isValidTenantDomain } from './lib/generator'
+import { generateTenantPlan, isValidTenantDomain, NAMED_CHARACTER_COUNT } from './lib/generator'
 import type { GeneratorConfig, TenantGroup, TenantPlan, TenantResource, TenantUser } from './types'
 
 type OutputTab = 'roster' | 'groups' | 'resources' | 'command'
@@ -308,6 +308,17 @@ function App() {
               </label>
             </div>
 
+            <p className="roster-hint">
+              {config.userCount > NAMED_CHARACTER_COUNT ? (
+                <>
+                  {NAMED_CHARACTER_COUNT} named characters, then{' '}
+                  {config.userCount - NAMED_CHARACTER_COUNT} trooper designations (CT-1234).
+                </>
+              ) : (
+                <>Roster holds {NAMED_CHARACTER_COUNT} named characters from the films and series.</>
+              )}
+            </p>
+
             <label className="field">
               <span className="field-label">
                 Microsoft 365 share
@@ -470,8 +481,7 @@ function App() {
               <Network size={16} aria-hidden="true" />
               <span>Managers</span>
               <strong>{plan.hierarchy.managerCount}</strong>
-            </article>
-          </section>
+            </article>          </section>
 
           <section className="panel output-panel">
             <div className="output-toolbar">

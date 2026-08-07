@@ -42,6 +42,8 @@ function toSerializablePlan(plan: TenantPlan, redactPasswords: boolean) {
     users: plan.users.map((user) => ({
       ...user,
       password: redactPasswords ? '[redacted]' : user.password,
+      givenName: user.givenName ?? null,
+      surname: user.surname ?? null,
       managerLocalId: user.managerLocalId ?? null,
     })),
     groups: plan.groups.map((group) => ({
@@ -190,8 +192,6 @@ foreach ($user in $plan.users) {
   $body = @{
     accountEnabled = $true
     displayName = $user.displayName
-    givenName = $user.givenName
-    surname = $user.surname
     userPrincipalName = $user.userPrincipalName
     mailNickname = $user.mailNickname
     passwordProfile = @{
@@ -214,6 +214,9 @@ foreach ($user in $plan.users) {
     businessPhones = @($user.businessPhones)
     mobilePhone = $user.mobilePhone
   }
+  # Mononymous characters (Yoda, Grogu) and trooper designations have no given/surname.
+  if ($user.givenName) { $body.givenName = $user.givenName }
+  if ($user.surname) { $body.surname = $user.surname }
   $created = Invoke-TenantForgeCreate -Uri 'https://graph.microsoft.com/v1.0/users' -Body $body -Label $user.displayName
   $userIds[$user.localId] = $created.id
 }
