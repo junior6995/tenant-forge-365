@@ -59,6 +59,13 @@ export function isValidTenantDomain(value: string) {
   return /^(?!-)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain)
 }
 
+/** Produces a readable, themed seed such as "hoth-rogue-42". */
+export function createRandomSeed() {
+  const planet = pick(starWarsTheme.planets, Math.random).name.toLowerCase().replace(/\s+/g, '-')
+  const squadron = pick(starWarsTheme.squadrons, Math.random).toLowerCase()
+  return `${planet}-${squadron}-${10 + Math.floor(Math.random() * 90)}`
+}
+
 function slugify(value: string) {
   return value
     .normalize('NFKD')

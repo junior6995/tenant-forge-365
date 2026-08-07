@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Dices,
   Download,
   FileCode2,
   FileJson,
@@ -31,7 +32,7 @@ import {
   downloadPowerShellScript,
   scriptFileName,
 } from './lib/exports'
-import { generateTenantPlan, isValidTenantDomain, NAMED_CHARACTER_COUNT } from './lib/generator'
+import { generateTenantPlan, isValidTenantDomain, createRandomSeed, NAMED_CHARACTER_COUNT } from './lib/generator'
 import type { GeneratorConfig, TenantGroup, TenantPlan, TenantResource, TenantUser } from './types'
 
 type OutputTab = 'roster' | 'groups' | 'resources' | 'command' | 'guide'
@@ -255,9 +256,9 @@ function RunGuide({ plan }: { plan: TenantPlan }) {
         <TriangleAlert size={16} aria-hidden="true" />
         <p>
           <strong>There is no resume or rollback.</strong> The script always creates new objects, so
-          running it twice with the same seed produces duplicate display names and fails on user
-          principal names that already exist. If a run stops halfway, delete what it created — or
-          change the seed — before trying again.
+          running it again against the same tenant fails on user principal names that already exist.
+          If a run stops halfway, delete what it created before retrying. A new seed gives a
+          different cast, but some characters can still repeat.
         </p>
       </div>
 
@@ -496,18 +497,43 @@ function App() {
                 placeholder="contoso.onmicrosoft.com"
                 spellCheck={false}
               />
-              {domainError && <small className="field-error">{domainError}</small>}
+              {domainError ? (
+                <small className="field-error">{domainError}</small>
+              ) : (
+                <small className="field-help">
+                  Sign-in names are built from this. It must already be a verified domain in the
+                  target tenant, otherwise the script fails on the first user.
+                </small>
+              )}
             </label>
 
-            <label className="field">
-              <span className="field-label">Seed</span>
+            <div className="field">
+              <span className="field-label">
+                <label htmlFor="seed-input">Seed</label>
+                <button
+                  type="button"
+                  className="field-action"
+                  onClick={() => updateConfig('seed', createRandomSeed())}
+                >
+                  <Dices size={12} aria-hidden="true" />
+                  Randomise
+                </button>
+              </span>
               <input
+                id="seed-input"
+                aria-describedby="seed-help"
                 value={config.seed}
                 onChange={(event) => updateConfig('seed', event.target.value)}
                 placeholder="binary-sunset"
                 spellCheck={false}
               />
-            </label>
+              <small id="seed-help" className="field-help">
+                Any word you choose. The same seed with the same settings always produces the exact
+                same people, ranks and group memberships, so you can rebuild an identical tenant
+                later or hand a colleague a plan they can reproduce. Change it for a different cast.
+                Passwords are always newly random and are never derived from the seed.
+              </small>
+            </div>
 
             <div className="field-pair">
               <label className="field">

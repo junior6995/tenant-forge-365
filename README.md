@@ -122,7 +122,13 @@ Sign in with **User Administrator** plus **Groups Administrator**, or Global Adm
 | `Request_ResourceNotFound` during manager assignment | Directory replication lag; retry against a clean tenant |
 | Team provisioning fails | Group replication delay or missing Teams licensing; the script retries six times, or use `-SkipTeams` |
 
-**There is no resume or rollback.** The script always creates new objects, so a second run with the same seed produces duplicate display names and fails on user principal names that already exist. If a run stops halfway, delete what it created or change the seed before retrying.
+**There is no resume or rollback.** The script always creates new objects, so running it again against the same tenant fails on user principal names that already exist. If a run stops halfway, delete what it created before retrying. A new seed gives a different cast, but some characters can still repeat.
+
+## The seed
+
+The seed is the starting value for the generator's random choices. The same seed with the same settings always produces the identical plan — same characters, ranks, reporting lines and group memberships — so a plan can be rebuilt later or reproduced by a colleague from the seed alone. Changing it produces a different cast.
+
+Passwords are the exception: they use `crypto.getRandomValues` and are freshly random on every generation, never derived from the seed. The seed also names the exported files, for example `tenant-forge-hoth-rogue-42-deploy.ps1`.
 
 ## Safety
 
