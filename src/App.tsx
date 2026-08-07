@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
 import {
+  Ban,
   Boxes,
+  Check,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -233,7 +235,7 @@ function App() {
           <span className="brand-sigil" aria-hidden="true" />
           <span className="brand-text">
             <strong>Tenant Forge</strong>
-            <small>Microsoft 365 test tenant generator</small>
+            <small>Entra ID population script generator</small>
           </span>
         </div>
 
@@ -377,14 +379,16 @@ function App() {
 
           <section className="panel export-panel">
             <div className="panel-head">
-              <h2>Export for deployment</h2>
+              <h2>Population script</h2>
             </div>
             <p className="panel-note">
-              This site never contacts your tenant. Run the script yourself with <code>-WhatIf</code> first.
+              This site builds a Microsoft Graph PowerShell script that populates an existing Entra ID
+              tenant. It never creates a tenant and never contacts one. Run the script yourself with{' '}
+              <code>-WhatIf</code> first.
             </p>
             <button className="button ghost" type="button" onClick={() => downloadPowerShellScript(plan)}>
               <FileCode2 size={15} aria-hidden="true" />
-              Graph PowerShell script
+              Population script (.ps1)
             </button>
             <button className="button ghost" type="button" onClick={() => downloadPlanJson(plan)}>
               <FileJson size={15} aria-hidden="true" />
@@ -394,6 +398,44 @@ function App() {
               <FileKey2 size={15} aria-hidden="true" />
               Credentials CSV
             </button>
+          </section>
+
+          <section className="panel export-panel">
+            <div className="panel-head">
+              <h2>Script requirements</h2>
+              <span className="panel-tag">Graph only</span>
+            </div>
+            <ul className="requirement-list">
+              <li className="ok">
+                <Check size={13} aria-hidden="true" />
+                <span>
+                  <strong>Microsoft Graph PowerShell SDK v2+</strong>
+                  <code>Install-Module Microsoft.Graph.Authentication</code>
+                </span>
+              </li>
+              <li className="ok">
+                <Check size={13} aria-hidden="true" />
+                <span>
+                  <strong>PowerShell 5.1 or later</strong>
+                  <small>PowerShell 7 recommended</small>
+                </span>
+              </li>
+              <li className="ok">
+                <Check size={13} aria-hidden="true" />
+                <span>
+                  <strong>Graph v1.0 REST endpoints</strong>
+                  <small>Called through Invoke-MgGraphRequest</small>
+                </span>
+              </li>
+              <li className="no">
+                <Ban size={13} aria-hidden="true" />
+                <span>
+                  <strong>No legacy modules</strong>
+                  <small>AzureAD, AzureADPreview, MSOnline and AzureRM are never used, and the script
+                  refuses to run if they are loaded</small>
+                </span>
+              </li>
+            </ul>
           </section>
         </aside>
 
@@ -736,7 +778,7 @@ function App() {
       <footer className="console-footer">
         <span>
           <Download size={13} aria-hidden="true" />
-          Generated locally in your browser · no tenant connection · test tenants only
+          Built locally in your browser · no tenant connection · populates an existing test tenant
         </span>
         <span>Star Wars naming is a fan-made test-data theme, not affiliated with Lucasfilm or Disney.</span>
       </footer>

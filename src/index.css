@@ -356,6 +356,64 @@ code {
   line-height: 1.55;
 }
 
+.requirement-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px 0;
+  list-style: none;
+}
+
+.requirement-list li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 9px;
+  align-items: start;
+}
+
+.requirement-list li > svg {
+  margin-top: 3px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  padding: 1px;
+}
+
+.requirement-list li.ok > svg {
+  color: var(--green);
+}
+
+.requirement-list li.no > svg {
+  color: var(--red);
+}
+
+.requirement-list span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.requirement-list strong {
+  color: var(--text);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.requirement-list small {
+  color: var(--faint);
+  font-size: 0.65rem;
+  line-height: 1.45;
+}
+
+.requirement-list code {
+  overflow-x: auto;
+  color: var(--holo-dim);
+  padding: 2px 5px;
+  font-size: 0.63rem;
+  white-space: nowrap;
+}
+
 /* ---------- Form controls ---------- */
 
 .field {

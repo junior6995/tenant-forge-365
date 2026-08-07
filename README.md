@@ -1,6 +1,6 @@
 # Tenant Forge 365
 
-Tenant Forge 365 is a static, GitHub Pages-hosted generator for Microsoft 365 test tenants. Its Star Wars preset produces profile-rich users, a real management hierarchy, mixed Microsoft 365 and security groups, Teams, group-connected SharePoint sites, and administrative units.
+Tenant Forge 365 is a static, GitHub Pages-hosted generator that builds a **Microsoft Graph PowerShell script for populating an existing Microsoft Entra ID tenant**. It does not create tenants and never connects to one. Its Star Wars preset produces profile-rich users, a real management hierarchy, mixed Microsoft 365 and security groups, Teams, group-connected SharePoint sites, and administrative units.
 
 **Live site:** https://junior6995.github.io/tenant-forge-365/
 
@@ -11,9 +11,27 @@ Tenant Forge 365 is a static, GitHub Pages-hosted generator for Microsoft 365 te
 - Real management chain built from a configurable span of control, with rank titles, divisions, and `manager` references
 - Rich user profiles: rank, division, office, locale, contact details, and employee metadata
 - Configurable Microsoft 365 / security group mix with leaders as owners
-- Team, SharePoint site, and administrative-unit plans
-- Exports: Microsoft Graph PowerShell script, redacted plan JSON, credentials CSV
+- Team, SharePoint site, and administrative-unit definitions
+- Exports: Entra ID population script (`.ps1`), redacted plan JSON, credentials CSV
 - Dark-only interface with no external requests and no tenant connection
+
+## Script requirements
+
+The generated script targets **modern tooling only**:
+
+| Requirement | Detail |
+| --- | --- |
+| Microsoft Graph PowerShell SDK | v2.0.0 or later (`Microsoft.Graph.Authentication`), enforced by `#Requires` and a runtime version check |
+| PowerShell | 5.1 or later; PowerShell 7 recommended |
+| API surface | Microsoft Graph `v1.0` REST endpoints via `Invoke-MgGraphRequest` |
+| Legacy modules | **Not used.** `AzureAD`, `AzureADPreview`, `MSOnline` (MSOL), `MSOnlineExt`, and `AzureRM` are deprecated; the script aborts if any of them are loaded in the session |
+
+Install or update the SDK with:
+
+```powershell
+Install-Module Microsoft.Graph.Authentication -Scope CurrentUser
+Update-Module Microsoft.Graph.Authentication
+```
 
 ## Management hierarchy
 
@@ -47,12 +65,12 @@ Use `npm run lint` and `npm run build` before publishing.
 
 The Vite build uses relative asset paths, so project sites and custom domains both work.
 
-## Administrator deployment
+## Populating a tenant
 
-The site only generates files. It never signs in to Microsoft Entra ID and never sends tenant data over the network. Deployment is performed by an administrator from a local PowerShell session:
+The site only generates files. Population is performed by an administrator from a local PowerShell session against a tenant that already exists:
 
 1. Generate and review the plan in the site.
-2. Download the **Graph PowerShell script**.
+2. Download the **Population script (.ps1)**.
 3. Inspect the file, then run `.\tenant-forge-*-deploy.ps1 -WhatIf`.
 4. Remove `-WhatIf` once the dry-run output is approved.
 5. Complete the interactive Microsoft Graph sign-in in your own PowerShell session.
